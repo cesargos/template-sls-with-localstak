@@ -7,6 +7,24 @@ provider:
   runtime: nodejs20.x
   region: us-east-1
   stage: local
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - s3:GetObject
+            - s3:ListBucket
+            - s3:PutObject
+            - s3:DeleteObject
+          Resource:
+            - arn:aws:s3:::uploads/*
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:GetItem
+            - dynamodb:UpdateItem
+          Resource:
+            - arn:aws:dynamodb:us-east-1:*:table/statusArquivos
   environment:
     BUCKET_NAME: uploads
 
@@ -21,7 +39,7 @@ custom:
     sourcemap: true
     target: node20
     platform: node
-    
+
   localstack:
     stages:
       - local
@@ -37,16 +55,10 @@ functions:
           event: s3:ObjectCreated:*
           existing: false
 
-  hello:
-    handler: src/handler.hello
-    events:
-      - http:
-          method: get
-          path: hello
-
 resources:
   Resources:
     UploadsBucket:
       Type: AWS::S3::Bucket
+      DependsOn: ProcessFileLambdaFunction
       Properties:
         BucketName: uploads
